@@ -1,0 +1,33 @@
+Sun Dec 28 20:31:12 -03 2025:
+    - Core Application Logic:
+        - Multi-threaded Architecture: Decoupled UI and background tasks using Arc/Mutex for safe shared state.
+        - MVU Pattern Implementation: Centralized state management via AppState for predictable UI updates.
+        - Dynamic Window Management: Real-time window scaling and cursor position tracking for context menus.
+    - WebApp & Browser Engine:
+        - Cross-Browser Compatibility: Support for Chrome, Brave, Edge (Chromium) and Firefox (Gecko).
+        - Dedicated Instance Isolation: Per-link profile creation to prevent session bleeding between apps.
+        - WebApp Mode Switching: Toggle between standard tabbed browsing and standalone windowed mode.
+        - Custom Execution Paths: Support for non-standard browser installations via custom command config.
+        - Window Class Branding: Custom WM_CLASS assignment for better integration with desktop taskbars.
+    - Content & Cataloging:
+        - Hierarchical Organization: Full CRUD (Create, Read, Update, Delete) for Catalogs and Links.
+        - Bulk Operations: Multi-selection engine for mass deletion or moving links between catalogs.
+        - Intelligent Sorting: Automatic case-insensitive alphabetical sorting for sidebar and main grid.
+        - Virtual Categories: Built-in "All" and "Uncategorized" views to ensure no orphan links exist.
+        - Metadata Tracking: Tracking of last-sync timestamps and favorite status per link.
+    - Cloud Sync & Data Security:
+        - Rclone Integration: Wrapper for industry-standard cloud syncing with remote name detection.
+        - Background Reconciliation: Auto-triggering sync on changes with a non-blocking pending-loop logic.
+        - Conflict Detection: UUID-based recovery file comparison to prevent data overwrites.
+        - Cloud Recovery Flow: Integrated pull-to-disk logic for seamless data restoration on new devices.
+        - One-Way Sync Guard: Optional `--one-way` check to verify remote integrity without data movement.
+    - Asset & Icon Management:
+        - Automated Icon Fetching: Asynchronous downloader with support for Wikimedia and Favicon APIs.
+        - Thumbnail Persistence: Local PNG cache management using sanitized filenames.
+        - In-Memory Icon Caching: Iced Handle caching to prevent flickering and reduce disk I/O.
+        - Filename Sanitization: Advanced string processing with optional lowercase and character replacement.
+    - User Interface (UX):
+        - Contextual Feedback: Animated rotation spinners for active synchronization tasks.
+        - Floating Context Menus: Position-aware right-click menus for catalogs and links.
+        - Modal System: Coordinated modal management for settings, editing, and confirmation dialogs.
+        - Integrated Settings: User-configurable defaults for browsers, open modes, and rclone remotes.
