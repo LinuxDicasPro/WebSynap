@@ -17,7 +17,7 @@ pub use catalog::{catalog_modal, delete_catalog_modal, rename_catalog_modal};
 // Re-export shared modal components and styles
 pub use components::{
     ButtonStyle, default_scrollable, generic_confirm_dialog, modal_button, modal_button_with_icon,
-    modal_text_input,
+    modal_pick_list, modal_text_input, tab_button,
 };
 
 // Re-export individual link management modals
