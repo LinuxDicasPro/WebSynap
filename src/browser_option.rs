@@ -9,10 +9,24 @@ use std::path::Path;
 use std::process::Command;
 use std::{fmt, fs};
 
+/// Constant representing an unspecified or generic browser engine.
+pub const UNKNOWN_BASED: u32 = 0;
 /// Constant representing a Chromium-based browser engine.
-pub const CHROMIUM_BASED: u32 = 0;
+pub const CHROMIUM_BASED: u32 = 1;
 /// Constant representing a Firefox-based browser engine.
-pub const FIREFOX_BASED: u32 = 1;
+pub const FIREFOX_BASED: u32 = 2;
+
+/// A static list of available engine types used for UI selection and logic mapping.
+pub const ENGINE_OPTIONS: &[EngineOption] = &[
+    EngineOption {
+        id: CHROMIUM_BASED,
+        name: "Chromium Based",
+    },
+    EngineOption {
+        id: FIREFOX_BASED,
+        name: "Firefox Based",
+    },
+];
 
 /// Defines the supported external browser options, including their IDs, display names,
 /// and common command line paths used for discovery.
@@ -38,6 +52,13 @@ pub const BROWSER_OPTIONS: &[BrowserOption] = &[
         cmds: &["/usr/bin/brave-browser", "/usr/bin/brave"],
         fallback: "brave-browser",
     },
+    BrowserOption {
+        id: "custom",
+        based: UNKNOWN_BASED,
+        name: "Other",
+        cmds: &[],
+        fallback: "xdg-open",
+    },
 ];
 
 /// Represents a configuration for a supported web browser.
@@ -53,6 +74,26 @@ pub struct BrowserOption {
     pub cmds: &'static [&'static str],
     /// The default command name used if no absolute path is found.
     pub fallback: &'static str,
+}
+
+/// Represents a browser engine type used to determine command line flags.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EngineOption {
+    /// The numeric ID matching the engine constants.
+    pub id: u32,
+    /// The human-readable name of the engine.
+    pub name: &'static str,
+}
+
+impl fmt::Display for EngineOption {
+    /// Formats the EngineOption to display its human-readable name.
+    ///
+    /// # Returns
+    ///
+    /// A `fmt::Result` indicating the success of the format operation.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.name)
+    }
 }
 
 impl fmt::Display for BrowserOption {
@@ -183,7 +224,7 @@ pub fn get_profile_dir(browser_id: &str, codename: &str) -> Result<String, Box<d
 
 /// Opens a URL using the specified browser with the appropriate operational mode.
 ///
-/// This function integrates with the desktop shortcuts system to ensure consistency 
+/// This function integrates with the desktop shortcuts system to ensure consistency
 /// in commands, flags, and user profiles across the application.
 ///
 /// # Parameters
@@ -193,45 +234,58 @@ pub fn get_profile_dir(browser_id: &str, codename: &str) -> Result<String, Box<d
 /// * `browser_id`: The identifier for the browser (e.g., "chrome", "firefox", "brave").
 /// * `is_webapp`: If `true`, launch the browser in a standalone window mode.
 /// * `custom_command`: An optional path to a specific browser executable.
+/// * `custom_based`: The engine ID to use if the `browser_id` is "custom".
 ///
 /// # Behavior
 ///
-/// * **Chromium-based**: If `is_webapp` is true, it uses the `--app` flag, assigns a 
-///   custom window class/name for window manager identification, and sets a 
+/// * **Chromium-based**: If `is_webapp` is true, it uses the `--app` flag, assigns a
+///   custom window class/name for window manager identification, and sets a
 ///   dedicated `--user-data-dir`.
-/// * **Firefox-based**: If `is_webapp` is true, it opens a new window with a 
+/// * **Firefox-based**: If `is_webapp` is true, it opens a new window with a
 ///   dedicated profile and the `--no-remote` flag to isolate the instance.
-/// * **Validation**: It resolves the browser binary path and profile directory 
+/// * **Validation**: It resolves the browser binary path and profile directory
 ///   before attempting to spawn the process.
 ///
 /// # Returns
 ///
-/// `Ok(())` if the browser process was successfully spawned, or an `Err` containing 
-/// the reason for failure (e.g., unknown browser, missing binary, or IO error). 
+/// `Ok(())` if the browser process was successfully spawned, or an `Err` containing
+/// the reason for failure (e.g., unknown browser, missing binary, or IO error).
 pub fn open_link_with_browser(
     title: &str,
     url: &str,
     browser_id: &str,
     is_webapp: bool,
     custom_command: Option<&str>,
+    custom_based: u32,
 ) -> Result<(), Box<dyn Error>> {
     println!(
-        "[DEBUG BROWSER_OPTION] Opening link with browser: {}",
+        "[DEBUG BROWSER_OPTION] Opening link with browser_id: {}",
         browser_id
     );
 
-    let codename = sanitize_filename(title, false);
-    let profile = get_profile_dir(browser_id, &codename)?;
     let binary = find_binary(custom_command, browser_id)?;
+    let codename = sanitize_filename(title, false);
 
-    let browser =
-        selected_browser(browser_id).ok_or_else(|| format!("Unknown browser: {}", browser_id))?;
+    if binary.contains("xdg-open") {
+        println!("[DEBUG BROWSER_OPTION] Using xdg-open fallback. Ignoring engine flags.");
+        Command::new("xdg-open").arg(url).spawn()?;
+        return Ok(());
+    }
 
+    let engine_based = if browser_id == "custom" {
+        custom_based
+    } else {
+        selected_browser(browser_id)
+            .ok_or_else(|| format!("Unknown browser: {}", browser_id))?
+            .based
+    };
+
+    let profile = get_profile_dir(browser_id, &codename)?;
     let mut cmd = Command::new(&binary);
 
-    match browser.based {
+    match engine_based {
         CHROMIUM_BASED => {
-            println!("[DEBUG UPDATE] Using Chromium-based browser flags");
+            println!("[DEBUG BROWSER_OPTION] Using Chromium-based flags for binary: {}", binary);
 
             if is_webapp {
                 cmd.arg(format!("--app={}", url))
@@ -243,11 +297,10 @@ pub fn open_link_with_browser(
                 cmd.arg(url);
                 println!("[DEBUG BROWSER_OPTION] Chromium normal mode");
             }
-
             cmd.spawn()?;
         }
         FIREFOX_BASED => {
-            println!("[DEBUG BROWSER_OPTION] Using Firefox-based browser flags");
+            println!("[DEBUG BROWSER_OPTION] Using Firefox-based flags for binary: {}", binary);
 
             if is_webapp {
                 cmd.arg("--new-window")
@@ -260,14 +313,13 @@ pub fn open_link_with_browser(
                 cmd.arg("--new-tab").arg(url);
                 println!("[DEBUG BROWSER_OPTION] Firefox normal mode");
             }
-
             cmd.spawn()?;
         }
         _ => {
-            return Err(format!("Unsupported browser type for: {}", browser_id).into());
+            return Err(format!("Unsupported browser engine type for: {}", browser_id).into());
         }
     }
 
-    println!("[DEBUG UPDATE] Browser command executed successfully");
+    println!("[DEBUG BROWSER_OPTION] Browser process spawned successfully");
     Ok(())
 }
