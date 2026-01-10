@@ -4,10 +4,10 @@
 
 use crate::browser_option::sanitize_filename;
 use crate::config::Config;
-use crate::config_custom_command::CustomCommandConfig;
 use crate::config_models::{Catalog, Link};
 use crate::icon_downloader::get_thumb_cache_dir;
-use crate::messages::{ActionButtonType, SettingsTab};
+use crate::messages::ActionButtonType;
+use crate::view::components::modals::SettingsTab;
 use iced::widget::image::Handle;
 use iced::{Point, Size};
 use std::collections::{HashMap, HashSet};
@@ -127,8 +127,6 @@ pub struct AppState {
     pub default_browser: String,
     /// User's preferred open mode (e.g., "normal" or "webapp").
     pub default_open_mode: String,
-    /// Custom command configuration for browsers (used for desktop shortcuts).
-    pub custom_commands: CustomCommandConfig,
 
     /// Sync manager responsible for rclone operations.
     pub sync_manager: Arc<crate::sync_manager::SyncManager>,
@@ -153,6 +151,10 @@ pub struct AppState {
     pub hovered_action_button: Option<(usize, ActionButtonType)>,
     /// Currently active tab in the settings modal.
     pub active_tab: SettingsTab,
+    /// The numeric identifier representing the engine base for custom browsers.
+    pub custom_browser_base: u32,
+    /// The user-defined absolute path to a specific browser executable binary.
+    pub custom_browser_path: String,
 }
 
 impl AppState {
@@ -232,7 +234,6 @@ impl AppState {
             delete_link_index: 0,
             default_browser: config.settings.default_browser,
             default_open_mode: config.settings.default_open_mode,
-            custom_commands: CustomCommandConfig::load(),
             sync_manager: Arc::new(crate::sync_manager::SyncManager::new()),
             remote_name: config.settings.remote_name,
             manual_sync: config.settings.manual_sync,
@@ -244,6 +245,8 @@ impl AppState {
             hovered_link_index: None,
             hovered_action_button: None,
             active_tab: SettingsTab::General,
+            custom_browser_base: config.settings.custom_browser_base,
+            custom_browser_path: config.settings.custom_browser_path,
         }
     }
 
@@ -414,6 +417,8 @@ impl AppState {
             &self.default_open_mode,
             &self.remote_name,
             self.manual_sync,
+            &self.custom_browser_path,
+            self.custom_browser_base,
         );
         config.save()?;
 

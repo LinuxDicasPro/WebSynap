@@ -5,6 +5,7 @@
 //! general settings (default_browser, rclone config, etc.) in a separate
 //! configuration file for better organization and reliability.
 
+use crate::browser_option::CHROMIUM_BASED;
 use crate::config_models::{Catalog, Link};
 use serde::{Deserialize, Serialize};
 use std::error::Error;
@@ -39,6 +40,10 @@ pub struct SettingsConfig {
     pub remote_name: String,
     /// Whether the user prefers to trigger cloud synchronization manually.
     pub manual_sync: bool,
+    /// An optional user-defined absolute path to a browser executable binary.
+    pub custom_browser_path: String,
+    /// The numeric identifier representing the engine base for custom browsers.
+    pub custom_browser_base: u32,
 }
 
 /// Contains the collections data that will be saved to `websynap_collection.toml`.
@@ -74,7 +79,7 @@ pub struct LinkConfig {
     /// Whether to prioritize Wikimedia/Wikipedia for icon fetching.
     #[serde(default)]
     pub use_wikimedia: bool,
-    /// Flag indicating if this link should be prioritized in the favorites list.
+    /// Flag indicating if this link should be prioritized in the favorite list.
     #[serde(default)]
     pub is_favorite: bool,
     /// Flag indicating if this link is configured to launch as a standalone web application.
@@ -90,6 +95,8 @@ impl Default for SettingsConfig {
             default_open_mode: "normal".to_string(),
             remote_name: String::new(),
             manual_sync: false,
+            custom_browser_path: String::new(),
+            custom_browser_base: CHROMIUM_BASED,
         }
     }
 }
@@ -276,6 +283,8 @@ impl Config {
         default_open_mode: &str,
         remote_name: &str,
         manual_sync: bool,
+        custom_browser_path: &str,
+        custom_browser_base: u32,
     ) -> Self {
         let collection = CollectionConfig {
             catalogs: catalogs
@@ -304,6 +313,8 @@ impl Config {
             default_open_mode: default_open_mode.to_string(),
             remote_name: remote_name.to_string(),
             manual_sync,
+            custom_browser_path: custom_browser_path.to_string(),
+            custom_browser_base,
         };
 
         Self {

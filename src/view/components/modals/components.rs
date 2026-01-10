@@ -4,14 +4,19 @@
 //! interfaces, including specialized buttons, styled text inputs, and
 //! standardized scrollable containers to ensure visual consistency.
 
+use crate::messages::Message;
 use crate::styles::{
+    button_danger, button_primary, button_secondary, font_size, font_size_medium,
+    font_size_title, modal_style, pick_list_menu, pick_list_style, scrollbar_style, text_input_style,
     COLOR_TEXT_PRIMARY, COLOR_TEXT_SECONDARY, COLOR_TEXT_TERTIARY, MODAL_SIZE, PADDING_LARGE,
-    PADDING_MEDIUM, PADDING_SMALL, button_danger, button_primary, button_secondary, font_size,
-    font_size_medium, font_size_title, modal_style, scrollbar_style, text_input_style,
+    PADDING_MEDIUM, PADDING_SMALL,
 };
 use iced::widget::scrollable::Direction;
-use iced::widget::{Column, Row, button, column, container, row, scrollable, text, text_input};
-use iced::{Alignment, Element, Fill};
+use iced::widget::{
+    button, column, container, pick_list, row, scrollable, text, text_input, Column, Row,
+};
+use iced::{Center, Element, Fill};
+use std::borrow::{Borrow, Cow};
 
 /// Defines the available styles for a modal button.
 pub enum ButtonStyle {
@@ -21,6 +26,15 @@ pub enum ButtonStyle {
     Secondary,
     /// Destructive action button (e.g., Delete, Remove).
     Danger,
+}
+
+/// Represents the available tabs within the Settings modal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SettingsTab {
+    /// General application settings like browser and open mode.
+    General,
+    /// Rclone cloud synchronization settings.
+    Cloud,
 }
 
 /// Creates a standardized, vertical scrollable container.
@@ -81,7 +95,7 @@ pub fn modal_button_with_icon<'a, Message: Clone + 'a>(
         ButtonStyle::Danger => button_danger,
     };
 
-    let mut content = Row::new().spacing(8).align_y(Alignment::Center);
+    let mut content = Row::new().spacing(8).align_y(Center);
 
     if let Some(icon_el) = icon {
         content = content.push(icon_el);
@@ -128,7 +142,7 @@ pub fn modal_button<'a, Message: Clone + 'a>(
     button(
         text(label)
             .size(font_size_medium())
-            .align_x(Alignment::Center),
+            .align_x(Center),
     )
     .on_press(on_press)
     .padding(PADDING_SMALL)
@@ -170,7 +184,7 @@ pub fn modal_text_input<'a, Message: Clone + 'a>(
     // Configure the base text input widget
     let mut input = text_input(placeholder, value)
         .on_input(on_input)
-        .padding(PADDING_MEDIUM)
+        .padding([PADDING_SMALL + 2.0, PADDING_MEDIUM])
         .size(font_size_medium())
         .style(text_input_style);
 
@@ -270,5 +284,74 @@ pub fn generic_confirm_dialog<'a, Message: Clone + 'a>(
     container(content)
         .width(MODAL_SIZE)
         .style(modal_style)
+        .into()
+}
+
+/// Creates a standardized dropdown selection list (pick list) for modals.
+///
+/// This widget applies consistent padding, typography, and visual styling to
+/// match the application's modal design language.
+///
+/// # Type Parameters
+///
+/// * `T`: The type of the options in the list (must implement `ToString`, `Clone`, and `PartialEq`).
+/// * `Message`: The type of event that the application handles.
+///
+/// # Parameters
+///
+/// * `options`: The list of available items to display.
+/// * `selected`: The currently selected item, if any.
+/// * `on_selected`: A closure that generates a `Message` when a new item is selected.
+/// * `placeholder`: Text to display when no item is selected.
+///
+/// # Returns
+///
+/// An `iced::Element` containing the styled pick list.
+pub fn modal_pick_list<'a, T, Message>(
+    options: impl Into<Cow<'a, [T]>> + Borrow<[T]> + 'a,
+    selected: Option<T>,
+    on_selected: impl Fn(T) -> Message + 'a,
+    placeholder: &'a str,
+) -> Element<'a, Message>
+where
+    T: ToString + Clone + PartialEq + 'a,
+    Message: 'a + Clone,
+{
+    pick_list(options, selected, on_selected)
+        .placeholder(placeholder)
+        .text_size(font_size_medium())
+        .padding([PADDING_SMALL + 2.0, PADDING_MEDIUM])
+        .style(pick_list_style)
+        .menu_style(pick_list_menu)
+        .width(Fill)
+        .into()
+}
+
+/// Creates a navigation button used to switch between tabs in a settings modal.
+///
+/// # Parameters
+///
+/// * `label`: The text to display on the tab button.
+/// * `tab`: The specific `SettingsTab` this button represents.
+/// * `active_tab`: The `SettingsTab` currently active in the UI to determine styling.
+///
+/// # Returns
+///
+/// An `iced::Element` representing the tab button, which will appear highlighted
+/// if it is the currently active tab.
+pub fn tab_button(label: &str, tab: SettingsTab, active_tab: SettingsTab) -> Element<Message> {
+    let is_active = tab == active_tab;
+
+    button(text(label).size(font_size()).width(Fill).align_x(Center))
+        .padding(PADDING_SMALL)
+        .width(Fill)
+        .style(move |_theme, _status| {
+            if is_active {
+                button_primary(_theme, _status)
+            } else {
+                button_secondary(_theme, _status)
+            }
+        })
+        .on_press(Message::TabChanged(tab))
         .into()
 }

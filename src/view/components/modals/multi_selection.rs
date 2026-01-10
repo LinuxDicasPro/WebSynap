@@ -7,13 +7,13 @@ use crate::messages::Message;
 use crate::state::AppState;
 use crate::styles::{
     COLOR_TEXT_PRIMARY, COLOR_TEXT_SECONDARY, MODAL_SIZE, PADDING_LARGE, PADDING_MEDIUM,
-    font_size_medium, font_size_title, modal_style, pick_list_menu, pick_list_style,
+    font_size_medium, font_size_title, modal_style,
 };
 use crate::view::components::CatalogOption;
 use crate::view::components::modals::{
-    ButtonStyle, generic_confirm_dialog, modal_button,
+    ButtonStyle, generic_confirm_dialog, modal_button, modal_pick_list,
 };
-use iced::widget::{column, container, pick_list, row, text};
+use iced::widget::{column, container, row, text};
 use iced::{Element, Fill};
 
 /// Creates the modal window for moving multiple selected links to a new catalog.
@@ -57,14 +57,12 @@ pub fn move_links_modal(state: &AppState) -> Element<Message> {
         text("Select destination category:")
             .size(font_size_medium())
             .color(COLOR_TEXT_SECONDARY),
-        pick_list(catalog_options, selected_catalog, |option| {
-            Message::MoveLinksCatalogChanged(option.id)
-        })
-        .placeholder("Choose a category")
-        .width(Fill)
-        .padding(PADDING_MEDIUM)
-        .style(pick_list_style)
-        .menu_style(pick_list_menu),
+        modal_pick_list(
+            catalog_options,
+            selected_catalog,
+            |option| { Message::MoveLinksCatalogChanged(option.id) },
+            "Choose a category"
+        ),
         row![
             modal_button("Cancel", Message::CloseMenus, ButtonStyle::Secondary),
             modal_button("Move", Message::ConfirmMoveLinks, ButtonStyle::Primary),

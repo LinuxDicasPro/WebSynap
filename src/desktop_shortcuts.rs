@@ -153,28 +153,47 @@ Icon=web-browser
     ///
     /// # Parameters
     ///
-    /// * `browser_id`: Browser type (Chrome, Firefox, etc.).
-    /// * `url`: Target web address.
-    /// * `open_mode`: Either "normal" or "webapp".
-    /// * `codename`: Sanitized title for profile naming.
-    /// * `binary`: Path to the browser binary.
+    /// * `browser_id`: The unique identifier for the browser type.
+    /// * `url`: The destination web address.
+    /// * `is_webapp`: If `true`, configure the command for standalone window mode.
+    /// * `codename`: A sanitized version of the title used for profile directory naming.
+    /// * `binary`: The resolved path to the browser executable.
+    /// * `custom_base`: The engine identifier (Chromium or Firefox) used when the browser is "custom".
+    ///
+    /// # Behavior
+    ///
+    /// * **Fallback**: If the binary is `xdg-open`, it returns a simple open command.
+    /// * **Chromium**: In WebApp mode, it injects `--app`, `--class`, and `--user-data-dir`.
+    /// * **Firefox**: In WebApp mode, it wraps the command in `sh -c` to properly handle
+    ///   the `--profile` and `--no-remote` flags.
     ///
     /// # Returns
     ///
-    /// A formatted command string suitable for the `Exec` field in a .desktop file.
+    /// A `Result` containing the formatted command string suitable for the `Exec` field in a .desktop file.
     fn build_exec_command(
         browser_id: &str,
         url: &str,
         is_webapp: bool,
         codename: &str,
         binary: &str,
+        custom_base: u32,
     ) -> Result<String, Box<dyn Error>> {
-        let browser = selected_browser(browser_id)
-            .ok_or_else(|| format!("Unknown browser: {}", browser_id))?;
+        if binary.contains("xdg-open") {
+            println!("[DEBUG DESKTOP_SHORTCUTS] Using xdg-open fallback. Ignoring engine flags.");
+            return Ok(format!("xdg-open \"{}\"", url));
+        }
+
+        let engine_based = if browser_id == "custom" {
+            custom_base
+        } else {
+            selected_browser(browser_id)
+                .ok_or_else(|| format!("Unknown browser: {}", browser_id))?
+                .based
+        };
 
         let profile = get_profile_dir(browser_id, codename)?;
 
-        match browser.based {
+        match engine_based {
             CHROMIUM_BASED => {
                 let params = if is_webapp {
                     format!(
@@ -201,25 +220,36 @@ Icon=web-browser
         }
     }
 
-    /// Creates a `.desktop` file and symlinks it to the system applications folder.
+    /// Creates a `.desktop` file and integrates it with the system application menu.
     ///
     /// # Parameters
     ///
-    /// * `title`: The display name of the application.
-    /// * `url`: The destination URL.
-    /// * `browser_id`: The preferred browser ("chrome", "firefox", "brave").
-    /// * `open_mode`: Launch mode ("normal" or "webapp").
-    /// * `custom_command`: Optional custom binary path.
+    /// * `title`: The human-readable name of the application.
+    /// * `url`: The target URL to be opened.
+    /// * `browser_id`: The identifier for the browser to be used.
+    /// * `is_webapp`: Whether to launch in standalone window mode.
+    /// * `custom_command`: An optional path to a specific browser binary.
+    /// * `custom_base`: The engine type identifier for custom browser paths.
+    ///
+    /// # Behavior
+    ///
+    /// 1. Sanitizes the title to create unique file and profile names.
+    /// 2. Resolves the browser binary and builds the specific execution command.
+    /// 3. Locates or falls back to a suitable icon from the local cache.
+    /// 4. Write the `.desktop` entry to a storage directory.
+    /// 5. Sets execution permissions (0755) and creates a symlink in the system's application folder.
+    /// 6. Triggers a cache update for the desktop environment.
     ///
     /// # Returns
     ///
-    /// Returns `Ok(())` if the file was created and integrated successfully.
+    /// Returns `Ok(())` if the shortcut was successfully created and linked.
     pub fn create_shortcut(
         title: &str,
         url: &str,
         browser_id: &str,
         is_webapp: bool,
         custom_command: Option<&str>,
+        custom_base: u32,
     ) -> Result<(), Box<dyn Error>> {
         println!(
             "[DEBUG DESKTOP_SHORTCUTS] Creating shortcut for '{}' (Mode: {})",
@@ -236,7 +266,7 @@ Icon=web-browser
         let system_apps_path = Self::get_applications_dir()?.join(&filename);
 
         let exec_command =
-            Self::build_exec_command(browser_id, url, is_webapp, &codename, &binary)?;
+            Self::build_exec_command(browser_id, url, is_webapp, &codename, &binary, custom_base)?;
 
         let browser = selected_browser(browser_id)
             .ok_or_else(|| format!("Unknown browser: {}", browser_id))?;
@@ -310,11 +340,17 @@ StartupWMClass=WebSynap-{}
         Ok(())
     }
 
-    /// Removes the `.desktop` file and its associated symlink.
+    /// Removes the `.desktop` file and its associated system symlink.
     ///
     /// # Parameters
     ///
-    /// * `title`: The display name of the application to remove.
+    /// * `title`: The display name of the application shortcut to be deleted.
+    ///
+    /// # Behavior
+    ///
+    /// It calculates the standard filename based on the title and attempts to
+    /// delete both the physical file in storage and the symlink in the
+    /// applications' directory.
     ///
     /// # Returns
     ///
@@ -353,12 +389,19 @@ StartupWMClass=WebSynap-{}
     ///
     /// # Parameters
     ///
-    /// * `old_title`: The current display name.
-    /// * `new_title`: The new display name.
+    /// * `old_title`: The current display name used to identify the existing file.
+    /// * `new_title`: The new display name for the shortcut.
     /// * `url`: The target URL.
-    /// * `browser_id`: The browser identifier.
-    /// * `open_mode`: Launch mode ("normal" or "webapp").
+    /// * `browser_id`: The preferred browser identifier.
+    /// * `is_webapp`: Launch mode ("normal" or "webapp").
     /// * `custom_command`: Optional custom binary path.
+    /// * `custom_base`: The engine type identifier for custom browser paths.
+    ///
+    /// # Behavior
+    ///
+    /// This is an atomic-like operation that first removes the old shortcut files
+    /// (ignoring errors if they don't exist) and then calls `create_shortcut`
+    /// with the updated data.
     ///
     /// # Returns
     ///
@@ -370,13 +413,14 @@ StartupWMClass=WebSynap-{}
         browser_id: &str,
         is_webapp: bool,
         custom_command: Option<&str>,
+        custom_base: u32,
     ) -> Result<(), Box<dyn Error>> {
         println!(
             "[DEBUG DESKTOP_SHORTCUTS] Updating shortcut: '{}' -> '{}'",
             old_title, new_title
         );
         let _ = Self::remove_shortcut(old_title);
-        Self::create_shortcut(new_title, url, browser_id, is_webapp, custom_command)?;
+        Self::create_shortcut(new_title, url, browser_id, is_webapp, custom_command, custom_base)?;
         Ok(())
     }
 }

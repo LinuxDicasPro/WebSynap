@@ -11,6 +11,7 @@ use crate::icon_downloader;
 use crate::messages::Message;
 use crate::rclone_manager::{RcloneManager, SyncStatus};
 use crate::state::{ALL_CATALOG_ID, AppState, FAVORITES_ID, SelectionModeType, UNCATEGORIZED_ID};
+use crate::view::components::modals::SettingsTab;
 use iced::keyboard::key::Named;
 use iced::widget::operation::{focus_next, focus_previous};
 use iced::{Event, Task, futures, keyboard, mouse};
@@ -148,18 +149,13 @@ pub fn update(state: &mut AppState, message: Message) -> Task<Message> {
                     }
                     link.is_shortcut = false;
                 } else {
-                    let command_path = state
-                        .custom_commands
-                        .get_command(state.default_browser.as_str())
-                        .filter(|s| !s.is_empty())
-                        .map(|s| s.as_str());
-
                     if let Err(e) = DesktopShortcuts::create_shortcut(
                         &link.title,
                         &link.url,
                         &state.default_browser,
                         link.is_webapp,
-                        command_path,
+                        Some(state.custom_browser_path.as_str()),
+                        state.custom_browser_base,
                     ) {
                         eprintln!("[WARNING UPDATE] Failed to create desktop shortcut: {}", e);
                     } else {
@@ -188,6 +184,7 @@ pub fn update(state: &mut AppState, message: Message) -> Task<Message> {
             state.show_multi_selection_menu = false;
             state.show_delete_selected_modal = false;
             state.show_recovery_modal = false;
+            state.active_tab = SettingsTab::General;
         }
         // Updates the draft name for a new catalog.
         Message::NewCatalogNameChanged(name) => {
@@ -418,19 +415,14 @@ pub fn update(state: &mut AppState, message: Message) -> Task<Message> {
                     }
 
                     if had_shortcut {
-                        let command_path = state
-                            .custom_commands
-                            .get_command(state.default_browser.as_str())
-                            .filter(|s| !s.is_empty())
-                            .map(|s| s.as_str());
-
                         if let Err(e) = DesktopShortcuts::update_shortcut(
                             &old_title,
                             &link_title_clone,
                             &link_url_clone,
                             &state.default_browser,
                             is_webapp,
-                            command_path,
+                            Some(state.custom_browser_path.as_str()),
+                            state.custom_browser_base,
                         ) {
                             eprintln!("[WARNING UPDATE] Failed to update desktop shortcut: {}", e);
                         }
@@ -524,18 +516,13 @@ pub fn update(state: &mut AppState, message: Message) -> Task<Message> {
 
                     println!("[DEBUG UPDATE] Opening in mode: {}", open_mode);
 
-                    let custom_command = state
-                        .custom_commands
-                        .get_command(state.default_browser.as_str())
-                        .filter(|s| !s.is_empty())
-                        .map(|s| s.as_str());
-
                     if let Err(e) = open_link_with_browser(
                         &title,
                         &url,
                         &state.default_browser,
                         is_webapp,
-                        custom_command,
+                        Some(state.custom_browser_path.as_str()),
+                        state.custom_browser_base,
                     ) {
                         eprintln!("[WARNING UPDATE] Failed to open link: {}", e);
                         if let Err(e2) = open::that(&url) {
@@ -736,10 +723,11 @@ pub fn update(state: &mut AppState, message: Message) -> Task<Message> {
             return Task::none();
         }
         // Updates the underlying executable command for a specific browser.
-        Message::CustomCommandChanged(browser_id, command) => {
-            state.custom_commands.set_command(&browser_id, command);
-            if let Err(e) = state.custom_commands.save() {
-                eprintln!("[WARNING UPDATE] Error saving custom commands: {}", e);
+        Message::CustomCommandChanged(command) => {
+            state.custom_browser_path = command;
+
+            if let Err(e) = state.save_to_config() {
+                eprintln!("[WARNING UPDATE] Error to save config: {}", e);
             }
         }
         // Initiates a synchronization event for the specified rclone remote.
@@ -953,19 +941,14 @@ pub fn update(state: &mut AppState, message: Message) -> Task<Message> {
                 if link.is_shortcut {
                     println!("[DEBUG UPDATE] Updating desktop shortcut with new WebApp state");
 
-                    let command_path = state
-                        .custom_commands
-                        .get_command(state.default_browser.as_str())
-                        .filter(|s| !s.is_empty())
-                        .map(|s| s.as_str());
-
                     if let Err(e) = DesktopShortcuts::update_shortcut(
                         &link.title,
                         &link.title,
                         &link.url,
                         &state.default_browser,
                         link.is_webapp,
-                        command_path,
+                        Some(state.custom_browser_path.as_str()),
+                        state.custom_browser_base,
                     ) {
                         eprintln!("[WARNING UPDATE] Failed to update desktop shortcut: {}", e);
                     } else {
@@ -988,6 +971,18 @@ pub fn update(state: &mut AppState, message: Message) -> Task<Message> {
         // Explicitly clears the action button hover state, usually triggered on container exit.
         Message::OnlyButtonHoveredNone => {
             state.hovered_action_button = None;
+        }
+        // Updates the currently visible tab in the settings modal navigation.
+        Message::TabChanged(tab) => {
+            state.active_tab = tab;
+        }
+        // Updates the custom browser engine base and persists the change to the configuration file.
+        Message::CustomBrowserBaseChanged(base) => {
+            state.custom_browser_base = base;
+
+            if let Err(e) = state.save_to_config() {
+                eprintln!("[WARNING UPDATE] Error to save config: {}", e);
+            }
         }
         // Fallback message to trigger a layout re-render without state changes.
         Message::UpdateWindow => return Task::none(),

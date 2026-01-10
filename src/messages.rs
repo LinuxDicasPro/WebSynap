@@ -4,6 +4,7 @@
 //! produces a variant of this enum, which is then handled by the `update` function in a
 //! Model-View-Update (MVU) architecture.
 
+use crate::view::components::modals::SettingsTab;
 use iced::{Event, Size, keyboard};
 
 /// Represents the different types of interactive buttons available for a link item.
@@ -15,15 +16,6 @@ pub enum ActionButtonType {
     WebApp,
     /// Action to mark or unmark the link as a favorite.
     Favorite,
-}
-
-/// Represents the available tabs within the Settings modal.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SettingsTab {
-    /// General application settings like browser and open mode.
-    General,
-    /// Rclone cloud synchronization settings.
-    Cloud,
 }
 
 /// Represents all possible events and actions within the WebSynap application.
@@ -110,7 +102,7 @@ pub enum Message {
     /// Changes the default open mode (e.g., normal window or standalone webapp).
     DefaultOpenModeChanged(String),
     /// Changes a custom browser command setting.
-    CustomCommandChanged(String, String),
+    CustomCommandChanged(String),
     /// Generic Iced event occurred (used for mouse tracking and window state).
     EventOccurred(Event),
     /// Opens a link in the external browser using the configured settings.
@@ -163,4 +155,6 @@ pub enum Message {
     OnlyButtonHoveredNone,
     /// Triggers a change in the active settings tab.
     TabChanged(SettingsTab),
+    /// Updates the engine base identifier for a custom browser configuration.
+    CustomBrowserBaseChanged(u32),
 }

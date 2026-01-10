@@ -8,15 +8,15 @@ use crate::messages::Message;
 use crate::state::{ALL_CATALOG_ID, AppState, UNCATEGORIZED_ID};
 use crate::styles::{
     COLOR_TEXT_PRIMARY, COLOR_TEXT_SECONDARY, MODAL_SIZE, PADDING_LARGE, PADDING_MEDIUM,
-    PADDING_SMALL, checkbox_style, font_size, font_size_medium, font_size_title, modal_style,
-    pick_list_menu, pick_list_style,
+    PADDING_SMALL, checkbox_style, font_size, font_size_title, modal_style,
 };
 use crate::view::components::CatalogOption;
 use crate::view::components::modals::{
-    ButtonStyle, default_scrollable, generic_confirm_dialog, modal_button, modal_text_input,
+    ButtonStyle, default_scrollable, generic_confirm_dialog, modal_button, modal_pick_list,
+    modal_text_input,
 };
-use iced::widget::{checkbox, column, container, pick_list, row, text};
-use iced::{Alignment, Element, Fill, Padding};
+use iced::widget::{checkbox, column, container, row, text};
+use iced::{Alignment, Element, Padding};
 use uuid::Uuid;
 
 /// Retrieves the list of valid catalogs that a link can be assigned to.
@@ -86,17 +86,12 @@ fn link_form_modal<'a>(
         .cloned();
 
     // Define the catalog selection dropdown widget
-    let catalog_selector = pick_list(
+    let catalog_selector = modal_pick_list(
         catalog_options,
         selected_catalog,
         move |option: CatalogOption| on_catalog_changed(option.id.parse().unwrap()),
-    )
-    .placeholder("Select a catalog")
-    .text_size(font_size_medium())
-    .padding(PADDING_MEDIUM)
-    .style(pick_list_style)
-    .menu_style(pick_list_menu)
-    .width(Fill);
+        "Select a catalog",
+    );
 
     // Build the scrollable body of the form containing text inputs and toggles
     let scrollable_content = column![
