@@ -7,7 +7,7 @@ use crate::config::Config;
 use crate::config_custom_command::CustomCommandConfig;
 use crate::config_models::{Catalog, Link};
 use crate::icon_downloader::get_thumb_cache_dir;
-use crate::messages::ActionButtonType;
+use crate::messages::{ActionButtonType, SettingsTab};
 use iced::widget::image::Handle;
 use iced::{Point, Size};
 use std::collections::{HashMap, HashSet};
@@ -151,6 +151,8 @@ pub struct AppState {
     pub hovered_link_index: Option<usize>,
     /// Tracks the specific link index and action type currently focused by the mouse.
     pub hovered_action_button: Option<(usize, ActionButtonType)>,
+    /// Currently active tab in the settings modal.
+    pub active_tab: SettingsTab,
 }
 
 impl AppState {
@@ -241,6 +243,7 @@ impl AppState {
             show_recovery_modal: false,
             hovered_link_index: None,
             hovered_action_button: None,
+            active_tab: SettingsTab::General,
         }
     }
 
