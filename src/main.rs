@@ -7,7 +7,6 @@
 mod app;
 mod browser_option;
 mod config;
-mod config_custom_command;
 mod config_models;
 mod context_menu_position;
 mod desktop_shortcuts;
