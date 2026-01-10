@@ -17,6 +17,15 @@ pub enum ActionButtonType {
     Favorite,
 }
 
+/// Represents the available tabs within the Settings modal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SettingsTab {
+    /// General application settings like browser and open mode.
+    General,
+    /// Rclone cloud synchronization settings.
+    Cloud,
+}
+
 /// Represents all possible events and actions within the WebSynap application.
 #[derive(Debug, Clone)]
 pub enum Message {
@@ -152,4 +161,6 @@ pub enum Message {
     ActionButtonHovered(Option<(usize, ActionButtonType)>),
     /// Resets the action button hover state to None when the mouse leaves the icon group
     OnlyButtonHoveredNone,
+    /// Triggers a change in the active settings tab.
+    TabChanged(SettingsTab),
 }
