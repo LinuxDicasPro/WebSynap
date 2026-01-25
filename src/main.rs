@@ -24,6 +24,7 @@ mod view;
 
 use app::WebSynap;
 use iced::{Font, Pixels, Settings, Size, application, window};
+use iced::window::Position;
 use image::load_from_memory;
 
 /// The embedded application icon bytes.
@@ -70,21 +71,20 @@ fn main() -> iced::Result {
 
     application(WebSynap::new, WebSynap::update, WebSynap::view)
         .title("WebSynap")
-        .centered()
         .subscription(WebSynap::subscription)
         .window(window::Settings {
+            level: window::Level::Normal,
+            position: Position::Centered,
             size: Size::new(850.0, 450.0),
             min_size: Some(Size::new(600.0, 400.0)),
-            visible: true,
-            resizable: true,
-            decorations: true,
-            transparent: true,
             icon: ico,
+            transparent: false,
             exit_on_close_request: true,
             ..Default::default()
         })
         .settings(Settings {
-            default_text_size: Pixels(styles::font_size_medium()),
+            id: Some(String::from("websynap")),
+            default_text_size: Pixels(styles::font_size()),
             default_font: Font::with_name(&system_font.family),
             antialiasing: true,
             ..Default::default()
