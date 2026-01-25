@@ -1,3 +1,24 @@
+Sat Jan 25 18:10:45 -03 2026:
+    - User Interface & Experience:
+        - Tabbed Settings Architecture: Organized configuration panels into General and Cloud tabs for improved
+          navigation.
+        - Tooltips Integration: Added contextual tooltips to action buttons (Shortcuts, WebApps, Favorites and others)
+          to enhance discoverability and user guidance.
+        - Compact UI Refinement: Optimized visual density of pick_list and text_input components for better space
+          efficiency.
+        - Smart Browser Filtering: The settings menu now dynamically filters and displays only the browsers actually
+          installed on the user's system.
+    - Browser & Execution Logic:
+        - Expanded Engine Support: Added native support for KDE Falkon and GNOME Epiphany (Web), including specific
+          profile isolation and application-mode flags.
+        - Advanced Custom Browser Support: Simplified manual binary path configuration with engine base selection.
+        - Engine Selection Logic: Added manual toggle for Chromium, Firefox, Falkon, and Epiphany bases to ensure
+          correct flag injection.
+        - System Behavior Refinement: Improved core logic in main.rs and settings initialization to enhance overall
+          application stability and performance.
+    - Desktop Integration:
+        - Refined .desktop Generation: Implemented StartupWMClass and X-WebApp metadata in shortcuts to ensure correct
+          window grouping on KDE and GNOME taskbars.
 Sun Dec 28 20:31:12 -03 2025:
     - Core Application Logic:
         - Multi-threaded Architecture: Decoupled UI and background tasks using Arc/Mutex for safe shared state.

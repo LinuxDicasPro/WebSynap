@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="websynap.png" width="256">
+  <img src="websynap.png" width="256" alt="">
 </p>
 
 <h1 align="center">WebSynap - Advanced WebApp manager and URL cataloger</h1> 
@@ -87,10 +87,10 @@ cargo run --release
 
 WebSynap gives you full control over how each link behaves:
 
-| Mode   | Description              | Behavior |
-|--------|--------------------------|----------|
-| Normal | Standard browser tab     | Opens in your default browser's current session. |
-| WebApp | Independent Window       | Launches an isolated profile with no browser UI. |
+| Mode   | Description          | Behavior                                         |
+|--------|----------------------|--------------------------------------------------|
+| Normal | Standard browser tab | Opens in your default browser's current session. |
+| WebApp | Independent Window   | Launches an isolated profile with no browser UI. |
 
 > **Pro Tip:** When using WebApp mode, WebSynap manages dedicated profile
 folders, ensuring your login data and cookies remain unique to that specific link.
@@ -103,4 +103,3 @@ to improve WebSynap.
 ## 📄 License
 
 This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
-
