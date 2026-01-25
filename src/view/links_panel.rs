@@ -11,11 +11,11 @@ use crate::styles::{
     COLOR_ACCENT, COLOR_TEXT_PRIMARY, COLOR_TEXT_SECONDARY, COLOR_TEXT_TERTIARY, PADDING_LARGE,
     PADDING_MEDIUM, PADDING_SMALL, button_danger, button_invisible, button_primary,
     button_secondary, button_secondary_selected, checkbox_style, container_primary, font_size,
-    font_size_medium, font_size_title,
+    font_size_medium, font_size_title, tooltip_icon_style, tooltip_style,
 };
 use crate::view::components::common::make_scrollable_row;
-use iced::widget::{Image, button, checkbox, column, container, mouse_area, row, text};
-use iced::{Alignment, ContentFit, Element, Fill};
+use iced::widget::{Image, button, checkbox, column, container, mouse_area, row, text, tooltip};
+use iced::{Alignment, ContentFit, Element, Fill, Padding};
 
 /// Builds the primary links panel display.
 ///
@@ -114,10 +114,23 @@ pub fn build_links_panel(state: &AppState) -> Element<Message> {
                         // Standard mode displays the context menu trigger for selection
                         row![
                             container("").width(Fill),
-                            button(icons::more_horizontal_icon())
-                                .on_press(Message::ShowMultiSelectionMenu)
-                                .padding(PADDING_SMALL)
-                                .style(button_secondary)
+                            tooltip(
+                                row![
+                                    button(icons::more_horizontal_icon())
+                                        .on_press(Message::ShowMultiSelectionMenu)
+                                        .padding(PADDING_SMALL)
+                                        .style(button_secondary)
+                                ]
+                                .padding(Padding {
+                                    top: 0.0,
+                                    left: 6.0,
+                                    bottom: 0.0,
+                                    right: 0.0
+                                }),
+                                "Multi Selection Options",
+                                tooltip::Position::Left
+                            )
+                            .style(tooltip_style)
                         ]
                         .into()
                     };
@@ -192,6 +205,7 @@ pub fn build_links_panel(state: &AppState) -> Element<Message> {
                 |is_active: bool,
                  btn_type: ActionButtonType,
                  msg: Message,
+                 tooltip_text: &'static str,
                  icon_fn: fn(bool, bool) -> Element<'static, Message>| {
                     // Check if THIS specific button is hovered within the global state.
                     let is_this_btn_hovered = match state.hovered_action_button {
@@ -200,10 +214,15 @@ pub fn build_links_panel(state: &AppState) -> Element<Message> {
                     };
 
                     mouse_area(
-                        button(icon_fn(is_active, is_this_btn_hovered))
-                            .on_press(msg)
-                            .padding([0.0, PADDING_SMALL / 2.0])
-                            .style(button_invisible),
+                        tooltip(
+                            button(icon_fn(is_active, is_this_btn_hovered))
+                                .on_press(msg)
+                                .padding([0.0, PADDING_SMALL / 2.0])
+                                .style(button_invisible),
+                            text(tooltip_text).size(font_size() - 1.0),
+                            tooltip::Position::Bottom,
+                        )
+                        .style(tooltip_icon_style),
                     )
                     .on_enter(Message::ActionButtonHovered(Some((target_idx, btn_type))))
                     .on_exit(Message::ActionButtonHovered(None))
@@ -216,6 +235,7 @@ pub fn build_links_panel(state: &AppState) -> Element<Message> {
                     is_shortcut,
                     ActionButtonType::Shortcut,
                     Message::ToggleShortcut(target_idx),
+                    "Desktop File",
                     icons::bookmark_icon,
                 ));
             }
@@ -225,6 +245,7 @@ pub fn build_links_panel(state: &AppState) -> Element<Message> {
                     is_webapp,
                     ActionButtonType::WebApp,
                     Message::OpenAsWebapp(target_idx),
+                    "WebApp Mode",
                     icons::monitor_icon,
                 ));
             }
@@ -234,6 +255,7 @@ pub fn build_links_panel(state: &AppState) -> Element<Message> {
                     is_favorite,
                     ActionButtonType::Favorite,
                     Message::ToggleFavorite(target_idx),
+                    "Favorite",
                     icons::star_icon,
                 ));
             }

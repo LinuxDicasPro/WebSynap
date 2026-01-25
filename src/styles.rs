@@ -771,3 +771,49 @@ pub fn button_invisible(_theme: &iced::Theme, _status: button::Status) -> button
         Shadow::default(),
     )
 }
+
+/// Style for tooltip containers.
+///
+/// # Parameters
+///
+/// * `_theme`: The Iced theme.
+///
+/// # Returns
+///
+/// `container::Style`: The appearance of the tooltip balloon.
+pub fn tooltip_style(_theme: &iced::Theme) -> container::Style {
+    container::Style {
+        background: Some(COLOR_BG_TERTIARY.into()),
+        text_color: Some(COLOR_TEXT_PRIMARY),
+        border: Border {
+            color: COLOR_BORDER,
+            width: BORDER_WIDTH,
+            radius: RADIUS_MEDIUM.into(),
+        },
+        shadow: shadow_small(),
+        ..Default::default()
+    }
+}
+
+/// Tooltip style without borders, matching icon aesthetics.
+///
+/// # Parameters
+///
+/// * `_theme`: The Iced theme.
+///
+/// # Returns
+///
+/// `container::Style`: The appearance of the custom tooltip balloon.
+pub fn tooltip_icon_style(_theme: &iced::Theme) -> container::Style {
+    container::Style {
+        background: Some(COLOR_SURFACE_HOVER.into()),
+        text_color: Some(COLOR_TEXT_SECONDARY),
+        border: Border {
+            color: Color::TRANSPARENT,
+            width: 0.0,
+            radius: RADIUS_MEDIUM.into(),
+        },
+        shadow: Shadow::default(),
+        ..Default::default()
+    }
+}

@@ -8,9 +8,9 @@ use crate::messages::Message;
 use crate::state::AppState;
 use crate::styles::{
     COLOR_TEXT_PRIMARY, PADDING_LARGE, PADDING_MEDIUM, PADDING_SMALL, button_primary,
-    button_secondary, container_top_panel, font_size_medium, font_size_title,
+    button_secondary, container_top_panel, font_size_medium, font_size_title, tooltip_style,
 };
-use iced::widget::{button, container, row, text};
+use iced::widget::{button, container, row, text, tooltip};
 use iced::{Alignment, Element, Fill};
 
 /// Creates the application's top navigation panel (header bar).
@@ -44,15 +44,18 @@ pub fn top_panel<'a>(state: &AppState) -> Element<'a, Message> {
     .spacing(PADDING_SMALL);
 
     let mut visible_sync = row![];
+    let mut sync_tooltip = "Sync";
 
     if sync_button_visible {
         let sync_btn = if sync_state.is_syncing {
             // Display an active, rotating sync icon without press action while syncing
+            sync_tooltip = "Syncing";
             button(icons::sync_icon(sync_state.rotation, true))
                 .padding(PADDING_SMALL)
                 .style(button_secondary)
         } else {
             // Display a static sync icon that triggers synchronization on press
+            sync_tooltip = "Sync";
             button(icons::sync_icon(0.0, false))
                 .on_press(Message::TriggerSync)
                 .padding(PADDING_SMALL)
@@ -71,16 +74,29 @@ pub fn top_panel<'a>(state: &AppState) -> Element<'a, Message> {
             // Flexible space to push later buttons to the right side
             container(text("")).width(Fill),
             row![
-                visible_sync,
-                button(icons::settings_icon())
-                    .on_press(Message::ShowSettings)
-                    .padding(PADDING_SMALL)
-                    .style(button_secondary),
+                tooltip(
+                    row![visible_sync].padding([PADDING_MEDIUM / 2.0, 0.0]),
+                    sync_tooltip,
+                    tooltip::Position::Bottom
+                )
+                .style(tooltip_style),
+                tooltip(
+                    row![
+                        button(icons::settings_icon())
+                            .on_press(Message::ShowSettings)
+                            .padding(PADDING_SMALL)
+                            .style(button_secondary)
+                    ]
+                    .padding([PADDING_MEDIUM / 2.0, 0.0]),
+                    "Settings",
+                    tooltip::Position::Bottom
+                )
+                .style(tooltip_style),
             ]
             .spacing(PADDING_SMALL),
         ]
         .spacing(PADDING_LARGE + 6.0)
-        .padding(PADDING_MEDIUM)
+        .padding([PADDING_MEDIUM / 2.0, PADDING_MEDIUM])
         .align_y(Alignment::Center),
     )
     .width(Fill)
