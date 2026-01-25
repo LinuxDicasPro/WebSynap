@@ -48,10 +48,20 @@ pub fn settings_modal(state: &AppState) -> Element<Message> {
 
     match state.active_tab {
         SettingsTab::General => {
+            let mut installed_browsers: Vec<BrowserOption> = BROWSER_OPTIONS
+                .iter()
+                .filter(|b| b.is_installed())
+                .cloned()
+                .collect();
+
+            if let Some(custom_opt) = BROWSER_OPTIONS.iter().find(|b| b.id == "custom") {
+                installed_browsers.push(custom_opt.clone());
+            }
+
             // Dropdown selector for choosing the default system browser
             let browser_selector = modal_pick_list(
-                BROWSER_OPTIONS,
-                selected_browser(state.default_browser.as_ref()),
+                installed_browsers,
+                selected_browser(&state.default_browser),
                 |option: BrowserOption| {
                     Message::DefaultBrowserChanged(option.id.parse().unwrap_or_default())
                 },
