@@ -267,6 +267,75 @@ fn add_transparent_padding(
     image::DynamicImage::ImageRgba8(canvas)
 }
 
+/// Determines if an image is a solid square based on its corner opacity.
+///
+/// # Parameters
+///
+/// * `img`: The RGBA image buffer to inspect.
+///
+/// # Returns
+///
+/// Returns `true` if the image is square and all four corners are fully opaque.
+fn is_solid_square(img: &image::RgbaImage) -> bool {
+    let (w, h) = img.dimensions();
+    if w != h {
+        return false;
+    }
+
+    let corners = [
+        (0, 0),                 // Top-left
+        (w - 1, 0),             // Top-right
+        (0, h - 1),             // Bottom-left
+        (w - 1, h - 1),         // Bottom-right
+    ];
+
+    // If all four corners are fully opaque (Alpha == 255), it's a solid square
+    corners.iter().all(|&(x, y)| {
+        let pixel = img.get_pixel(x, y);
+        pixel[3] == 255
+    })
+}
+
+/// Applies a circular mask to the image, making it round with smooth edges.
+///
+/// # Parameters
+///
+/// * `img`: The source dynamic image to be transformed.
+///
+/// # Behavior
+///
+/// The function calculates the radius based on the smallest dimension and iterates
+/// through each pixel, setting the alpha channel to 0 for pixels outside the radius.
+/// A simple antialiasing step is applied to the border for a smoother finish.
+///
+/// # Returns
+///
+/// A new `image::DynamicImage` in RGBA8 format with a circular crop.
+fn make_icon_round(img: &image::DynamicImage) -> image::DynamicImage {
+    let (w, h) = img.dimensions();
+    let radius = w.min(h) as f32 / 2.0;
+    let center_x = w as f32 / 2.0;
+    let center_y = h as f32 / 2.0;
+
+    let mut rgba_img = img.to_rgba8();
+
+    for (x, y, pixel) in rgba_img.enumerate_pixels_mut() {
+        let dx = x as f32 + 0.5 - center_x;
+        let dy = y as f32 + 0.5 - center_y;
+        let distance = (dx * dx + dy * dy).sqrt();
+
+        // Smooth antialiasing on the circle edge
+        if distance > radius {
+            pixel[3] = 0; // Transparent
+        } else if distance > radius - 1.0 {
+            let opacity = (radius - distance) * 255.0;
+            pixel[3] = opacity as u8;
+        }
+    }
+
+    image::DynamicImage::ImageRgba8(rgba_img)
+}
+
 /// Downloads, processes, and saves a favicon using prioritized strategies.
 ///
 /// # Parameters
@@ -377,24 +446,28 @@ pub fn download_favicon_and_get_path(
                 };
 
                 let (original_w, original_h) = img.dimensions();
-                let icon_output_size: u32;
 
-                let resized_icon = if original_w > MAX_ICON_SIZE || original_h > MAX_ICON_SIZE {
+                let mut processed_icon = if original_w > MAX_ICON_SIZE || original_h > MAX_ICON_SIZE {
                     println!(
                         "[DEBUG ICON_DOWNLOADER] Resizing icon to {}x{}.",
                         MAX_ICON_SIZE, MAX_ICON_SIZE
                     );
-                    icon_output_size = MAX_ICON_SIZE;
                     img.resize(MAX_ICON_SIZE, MAX_ICON_SIZE, FilterType::Lanczos3)
                 } else {
-                    icon_output_size = original_w.min(original_h);
                     img.clone()
                 };
 
+                let icon_rgba = processed_icon.to_rgba8();
+                if is_solid_square(&icon_rgba) {
+                    println!("[DEBUG ICON_DOWNLOADER] Square icon detected, making it round.");
+                    processed_icon = make_icon_round(&processed_icon);
+                }
+
+                let icon_output_size = processed_icon.width();
                 let final_icon_canvas_size = icon_output_size + EXTRA_PADDING * 2;
 
                 let padded_icon = add_transparent_padding(
-                    &resized_icon,
+                    &processed_icon,
                     final_icon_canvas_size,
                     final_icon_canvas_size,
                 );
@@ -407,13 +480,14 @@ pub fn download_favicon_and_get_path(
                     final_icon_path.display()
                 );
 
-                let resized_thumb = img.resize(THUMB_SIZE, THUMB_SIZE, FilterType::Lanczos3);
-                let final_thumb_canvas_size = MAX_THUMB_SIZE;
-
+                let mut resized_thumb = img.resize(THUMB_SIZE, THUMB_SIZE, FilterType::Lanczos3);
+                if is_solid_square(&icon_rgba) {
+                    resized_thumb = make_icon_round(&resized_thumb);
+                }
                 let padded_thumb = add_transparent_padding(
                     &resized_thumb,
-                    final_thumb_canvas_size,
-                    final_thumb_canvas_size,
+                    MAX_THUMB_SIZE,
+                    MAX_THUMB_SIZE,
                 );
 
                 padded_thumb
