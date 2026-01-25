@@ -3,9 +3,15 @@
 VER="$(grep -Eom1 "version = \"(([0-9]+)[.])+[0-9]+" Cargo.toml)"
 
 TAG="Continuous"
-BINARY=target/release/WebSynap
+BIN1=target/release/WebSynap
+BIN2=target/release/WebSynap.Rex
+
+(
+    cd target/release
+    Rex -t WebSynap
+)
 
 gh release delete "$TAG" --yes
-gh release create "$TAG" "$BINARY" --title "$TAG" --notes "WebSynap v${VER#*\"} Release - 64bit"
+gh release create "$TAG" "$BIN1" "$BIN2" --title "$TAG" --notes "WebSynap v${VER#*\"} Release - 64bit"
 
 echo "Release '$TAG' criada/atualizada com o binário enviado."
