@@ -15,6 +15,10 @@ pub const UNKNOWN_BASED: u32 = 0;
 pub const CHROMIUM_BASED: u32 = 1;
 /// Constant representing a Firefox-based browser engine.
 pub const FIREFOX_BASED: u32 = 2;
+/// Constant representing a Falkon-based browser engine.
+pub const FALKON_BASED: u32 = 3;
+/// Constant representing an Epiphany-based browser engine.
+pub const EPIPHANY_BASED: u32 = 4;
 
 /// A static list of available engine types used for UI selection and logic mapping.
 pub const ENGINE_OPTIONS: &[EngineOption] = &[
@@ -26,6 +30,14 @@ pub const ENGINE_OPTIONS: &[EngineOption] = &[
         id: FIREFOX_BASED,
         name: "Firefox Based",
     },
+    EngineOption {
+        id: FALKON_BASED,
+        name: "Falkon Based",
+    },
+    EngineOption {
+        id: EPIPHANY_BASED,
+        name: "Epiphany Based",
+    },
 ];
 
 /// Defines the supported external browser options, including their IDs, display names,
@@ -34,16 +46,58 @@ pub const BROWSER_OPTIONS: &[BrowserOption] = &[
     BrowserOption {
         id: "chrome",
         based: CHROMIUM_BASED,
-        name: "Google Chrome",
+        name: "Chrome",
         cmds: &["/usr/bin/google-chrome-stable", "/usr/bin/google-chrome"],
         fallback: "google-chrome-stable",
     },
     BrowserOption {
+        id: "chrome-beta",
+        based: CHROMIUM_BASED,
+        name: "Chrome (Beta)",
+        cmds: &["/usr/bin/google-chrome-beta"],
+        fallback: "google-chrome-beta",
+    },
+    BrowserOption {
+        id: "chromium",
+        based: CHROMIUM_BASED,
+        name: "Chromium",
+        cmds: &["/usr/bin/chromium", "/usr/bin/chromium-browser"],
+        fallback: "chromium-browser",
+    },
+    BrowserOption {
+        id: "chromium-bin",
+        based: CHROMIUM_BASED,
+        name: "Chromium (Bin)",
+        cmds: &["/usr/bin/chromium-bin-browser"],
+        fallback: "chromium-bin-browser",
+    },
+    BrowserOption {
         id: "firefox",
         based: FIREFOX_BASED,
-        name: "Mozilla Firefox",
-        cmds: &["/usr/bin/firefox", "/usr/lib/firefox/firefox"],
+        name: "Firefox",
+        cmds: &["/usr/bin/firefox"],
         fallback: "firefox",
+    },
+    BrowserOption {
+        id: "firefox-dev",
+        based: FIREFOX_BASED,
+        name: "Firefox Developer Edition",
+        cmds: &["/usr/bin/firefox-developer-edition"],
+        fallback: "firefox-developer-edition",
+    },
+    BrowserOption {
+        id: "firefox-nightly",
+        based: FIREFOX_BASED,
+        name: "Firefox Nightly",
+        cmds: &["/usr/bin/firefox-nightly"],
+        fallback: "firefox-nightly",
+    },
+    BrowserOption {
+        id: "firefox-esr",
+        based: FIREFOX_BASED,
+        name: "Firefox Extended Support Release",
+        cmds: &["/usr/bin/firefox-esr"],
+        fallback: "firefox-esr",
     },
     BrowserOption {
         id: "brave",
@@ -52,6 +106,130 @@ pub const BROWSER_OPTIONS: &[BrowserOption] = &[
         cmds: &["/usr/bin/brave-browser", "/usr/bin/brave"],
         fallback: "brave-browser",
     },
+    BrowserOption {
+        id: "brave-bin",
+        based: CHROMIUM_BASED,
+        name: "Brave (Bin)",
+        cmds: &["/usr/bin/brave-bin"],
+        fallback: "brave-bin",
+    },
+    BrowserOption {
+        id: "falkon",
+        based: FALKON_BASED,
+        name: "Falkon",
+        cmds: &["/usr/bin/falkon"],
+        fallback: "falkon",
+    },
+    BrowserOption {
+        id: "epiphany",
+        based: EPIPHANY_BASED,
+        name: "Epiphany",
+        cmds: &["/usr/bin/epiphany"],
+        fallback: "epiphany",
+    },
+    BrowserOption {
+        id: "ungoogled-chromium",
+        based: CHROMIUM_BASED,
+        name: "Ungoogled Chromium",
+        cmds: &["/usr/bin/ungoogled-chromium"],
+        fallback: "ungoogled-chromium",
+    },
+    BrowserOption {
+        id: "floorp",
+        based: FIREFOX_BASED,
+        name: "Floorp",
+        cmds: &["/usr/bin/floorp"],
+        fallback: "floorp",
+    },
+    BrowserOption {
+        id: "librewolf",
+        based: FIREFOX_BASED,
+        name: "LibreWolf",
+        cmds: &["/usr/bin/librewolf"],
+        fallback: "librewolf",
+    },
+    BrowserOption {
+        id: "waterfox",
+        based: FIREFOX_BASED,
+        name: "Waterfox",
+        cmds: &["/usr/bin/waterfox"],
+        fallback: "waterfox",
+    },
+    BrowserOption {
+        id: "waterfox-current",
+        based: FIREFOX_BASED,
+        name: "Waterfox Current",
+        cmds: &["/usr/bin/waterfox-current"],
+        fallback: "waterfox-current",
+    },
+    BrowserOption {
+        id: "waterfox-classic",
+        based: FIREFOX_BASED,
+        name: "Waterfox Classic",
+        cmds: &["/usr/bin/waterfox-classic"],
+        fallback: "waterfox-classic",
+    },
+    BrowserOption {
+        id: "waterfox-g3",
+        based: FIREFOX_BASED,
+        name: "Waterfox 3rd Generation",
+        cmds: &["/usr/bin/waterfox-g3"],
+        fallback: "waterfox-g3",
+    },
+    BrowserOption {
+        id: "waterfox-g4",
+        based: FIREFOX_BASED,
+        name: "Waterfox 4rd Generation",
+        cmds: &["/usr/bin/waterfox-g4"],
+        fallback: "waterfox-g4",
+    },
+    BrowserOption {
+        id: "flashpeak-slimjet",
+        based: CHROMIUM_BASED,
+        name: "FlashPeak Slimjet",
+        cmds: &["/usr/bin/flashpeak-slimjet"],
+        fallback: "flashpeak-slimjet",
+    },
+
+    // Browser(BROWSER_TYPE_CHROMIUM, "Thorium", "thorium-browser", "/usr/bin/thorium-browser"),
+    // Browser(BROWSER_TYPE_CHROMIUM, "Naver Whale", "naver-whale-stable", "/usr/bin/naver-whale-stable"),
+    // Browser(BROWSER_TYPE_CHROMIUM, "Yandex", "yandex-browser", "/usr/bin/yandex-browser"),
+    // Browser(BROWSER_TYPE_CHROMIUM, "Vivaldi", "vivaldi-stable", "/usr/bin/vivaldi-stable"),
+    // Browser(BROWSER_TYPE_CHROMIUM, "Vivaldi Snapshot", "vivaldi-snapshot", "/usr/bin/vivaldi-snapshot"),
+    // Browser(BROWSER_TYPE_CHROMIUM, "Microsoft Edge", "microsoft-edge-stable", "/usr/bin/microsoft-edge-stable"),
+    // Browser(BROWSER_TYPE_CHROMIUM, "Microsoft Edge Beta", "microsoft-edge-beta", "/usr/bin/microsoft-edge-beta"),
+    // Browser(BROWSER_TYPE_CHROMIUM, "Microsoft Edge Dev", "microsoft-edge-dev", "/usr/bin/microsoft-edge-dev"),
+
+    // Browser(BROWSER_TYPE_FIREFOX_SNAP, "Firefox (Snap)", "/snap/bin/firefox", "/snap/bin/firefox"),
+    // Browser(BROWSER_TYPE_CHROMIUM, "Chromium (Snap)", "chromium", "/snap/bin/chromium"),
+
+    // Browser(BROWSER_TYPE_FLOORP_FLATPAK, "Floorp (Flatpak)", "/var/lib/flatpak/exports/bin/one.ablaze.floorp", "/var/lib/flatpak/exports/bin/one.ablaze.floorp"),
+    // Browser(BROWSER_TYPE_FLOORP_FLATPAK, "Floorp (Flatpak)", ".local/share/flatpak/exports/bin/one.ablaze.floorp", ".local/share/flatpak/exports/bin/one.ablaze.floorp")
+    // Browser(BROWSER_TYPE_CHROMIUM, "Yandex (Flatpak)", "/var/lib/flatpak/exports/bin/ru.yandex.Browser", "/var/lib/flatpak/exports/bin/ru.yandex.Browser"),
+    // Browser(BROWSER_TYPE_CHROMIUM, "Yandex (Flatpak)", ".local/share/flatpak/exports/bin/ru.yandex.Browser", ".local/share/flatpak/exports/bin/ru.yandex.Browser"),
+    // Browser(BROWSER_TYPE_FALKON, "Falkon (Flatpak)", "/var/lib/flatpak/exports/bin/org.kde.falkon", "/var/lib/flatpak/exports/bin/org.kde.falkon"),
+    // Browser(BROWSER_TYPE_FALKON, "Falkon (Flatpak)", ".local/share/flatpak/exports/bin/org.kde.falkon", ".local/share/flatpak/exports/bin/org.kde.falkon"),
+    // Browser(BROWSER_TYPE_CHROMIUM, "Edge (Flatpak)", "/var/lib/flatpak/exports/bin/com.microsoft.Edge", "/var/lib/flatpak/exports/bin/com.microsoft.Edge"),
+    // Browser(BROWSER_TYPE_CHROMIUM, "Edge (Flatpak)", ".local/share/flatpak/exports/bin/com.microsoft.Edge", ".local/share/flatpak/exports/bin/com.microsoft.Edge"),
+    // Browser(BROWSER_TYPE_CHROMIUM, "Brave (Flatpak)", "/var/lib/flatpak/exports/bin/com.brave.Browser", "/var/lib/flatpak/exports/bin/com.brave.Browser"),
+    // Browser(BROWSER_TYPE_CHROMIUM, "Brave (Flatpak)", ".local/share/flatpak/exports/bin/com.brave.Browser", ".local/share/flatpak/exports/bin/com.brave.Browser"),
+    // Browser(BROWSER_TYPE_CHROMIUM, "Ungoogled Chromium (Flatpak)", "/var/lib/flatpak/exports/bin/io.github.ungoogled_software.ungoogled_chromium", "/var/lib/flatpak/exports/bin/io.github.ungoogled_software.ungoogled_chromium"),
+    // Browser(BROWSER_TYPE_CHROMIUM, "Ungoogled Chromium (Flatpak)", ".local/share/flatpak/exports/bin/io.github.ungoogled_software.ungoogled_chromium", ".local/share/flatpak/exports/bin/io.github.ungoogled_software.ungoogled_chromium"),
+    // Browser(BROWSER_TYPE_CHROMIUM, "Chromium (Flatpak)", "/var/lib/flatpak/exports/bin/org.chromium.Chromium", "/var/lib/flatpak/exports/bin/org.chromium.Chromium"),
+    // Browser(BROWSER_TYPE_CHROMIUM, "Chromium (Flatpak)", ".local/share/flatpak/exports/bin/org.chromium.Chromium", ".local/share/flatpak/exports/bin/org.chromium.Chromium"),
+    // Browser(BROWSER_TYPE_CHROMIUM, "Vivaldi (Flatpak)", "/var/lib/flatpak/exports/bin/com.vivaldi.Vivaldi", "/var/lib/flatpak/exports/bin/com.vivaldi.Vivaldi"),
+    // Browser(BROWSER_TYPE_CHROMIUM, "Vivaldi (Flatpak)", ".local/share/flatpak/exports/bin/com.vivaldi.Vivaldi", ".local/share/flatpak/exports/bin/com.vivaldi.Vivaldi"),
+    // Browser(BROWSER_TYPE_WATERFOX_FLATPAK, "Waterfox (Flatpak)", "/var/lib/flatpak/exports/bin/net.waterfox.waterfox", "/var/lib/flatpak/exports/bin/net.waterfox.waterfox"),
+    // Browser(BROWSER_TYPE_WATERFOX_FLATPAK, "Waterfox (Flatpak)", ".local/share/flatpak/exports/bin/net.waterfox.waterfox", ".local/share/flatpak/exports/bin/net.waterfox.waterfox"),
+    // Browser(BROWSER_TYPE_LIBREWOLF_FLATPAK,  "LibreWolf (Flatpak)", "/var/lib/flatpak/exports/bin/io.gitlab.librewolf-community", "/var/lib/flatpak/exports/bin/io.gitlab.librewolf-community"),
+    // Browser(BROWSER_TYPE_LIBREWOLF_FLATPAK,  "LibreWolf (Flatpak)", ".local/share/flatpak/exports/bin/io.gitlab.librewolf-community", ".local/share/flatpak/exports/bin/io.gitlab.librewolf-community"),
+    // Browser(BROWSER_TYPE_CHROMIUM, "Chrome (Flatpak)", "/var/lib/flatpak/exports/bin/com.google.Chrome", "/var/lib/flatpak/exports/bin/com.google.Chrome"),
+    // Browser(BROWSER_TYPE_CHROMIUM, "Chrome (Flatpak)", ".local/share/flatpak/exports/bin/com.google.Chrome", ".local/share/flatpak/exports/bin/com.google.Chrome"),
+    // Browser(BROWSER_TYPE_FIREFOX_FLATPAK, "Firefox (Flatpak)", "/var/lib/flatpak/exports/bin/org.mozilla.firefox", "/var/lib/flatpak/exports/bin/org.mozilla.firefox"),
+    // Browser(BROWSER_TYPE_FIREFOX_FLATPAK, "Firefox (Flatpak)", ".local/share/flatpak/exports/bin/org.mozilla.firefox", ".local/share/flatpak/exports/bin/org.mozilla.firefox"),
+    // Browser(BROWSER_TYPE_ZEN_FLATPAK, "Zen (Flatpak)", "/var/lib/flatpak/exports/bin/app.zen_browser.zen", "/var/lib/flatpak/exports/bin/app.zen_browser.zen"),
+    // Browser(BROWSER_TYPE_ZEN_FLATPAK, "Zen (Flatpak)", ".local/share/flatpak/exports/bin/app.zen_browser.zen", ".local/share/flatpak/exports/bin/app.zen_browser.zen"),
+
     BrowserOption {
         id: "custom",
         based: UNKNOWN_BASED,
@@ -62,7 +240,7 @@ pub const BROWSER_OPTIONS: &[BrowserOption] = &[
 ];
 
 /// Represents a configuration for a supported web browser.
-#[derive(Default, Debug, Clone, PartialEq, Eq)]
+#[derive(Default, Debug, Clone, Eq)]
 pub struct BrowserOption {
     /// Unique identifier for the browser (e.g., "chrome").
     pub id: &'static str,
@@ -107,6 +285,34 @@ impl fmt::Display for BrowserOption {
     }
 }
 
+impl BrowserOption {
+    /// Checks if the browser is installed by verifying the existence of its associated binaries.
+    ///
+    /// # Returns
+    ///
+    /// Returns `true` if at least one of the absolute paths defined in `self.cmds` exists on the disk.
+    pub fn is_installed(&self) -> bool {
+        self.cmds
+            .iter()
+            .any(|path| Path::new(path).exists())
+    }
+}
+
+impl PartialEq for BrowserOption {
+    /// Compares two browser options for equality based on their unique identifier.
+    ///
+    /// # Parameters
+    ///
+    /// * `other`: The other `BrowserOption` to compare against.
+    ///
+    /// # Returns
+    ///
+    /// Returns `true` if both options share the same `id`.
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id
+    }
+}
+
 /// Finds and returns a clone of the selected browser option based on its ID.
 ///
 /// This function searches through the static [`BROWSER_OPTIONS`] list to find
@@ -120,13 +326,6 @@ impl fmt::Display for BrowserOption {
 ///
 /// An `Option<BrowserOption>` containing a clone of the found configuration,
 /// or `None` if the ID does not match any supported browser.
-///
-/// # Example
-///
-/// ```rust
-/// let selected = selected_browser("firefox");
-/// assert!(selected.is_some());
-/// ```
 pub fn selected_browser(selected_id: &str) -> Option<BrowserOption> {
     BROWSER_OPTIONS
         .iter()
@@ -285,13 +484,15 @@ pub fn open_link_with_browser(
 
     match engine_based {
         CHROMIUM_BASED => {
-            println!("[DEBUG BROWSER_OPTION] Using Chromium-based flags for binary: {}", binary);
+            println!("[DEBUG BROWSER_OPTION] Using Chromium-based flags");
 
             if is_webapp {
                 cmd.arg(format!("--app={}", url))
-                    .arg(format!("--class=WebApp-{}", codename))
-                    .arg(format!("--name=WebApp-{}", codename))
-                    .arg(format!("--user-data-dir={}", profile));
+                    .arg(format!("--class=websynap-{}", codename))
+                    .arg(format!("--name=websynap-{}", codename))
+                    .arg(format!("--user-data-dir={}", profile))
+                    .arg("--no-default-browser-check")
+                    .arg("--no-first-run");
                 println!("[DEBUG BROWSER_OPTION] Chromium WebApp mode with --app flag");
             } else {
                 cmd.arg(url);
@@ -300,23 +501,46 @@ pub fn open_link_with_browser(
             cmd.spawn()?;
         }
         FIREFOX_BASED => {
-            println!("[DEBUG BROWSER_OPTION] Using Firefox-based flags for binary: {}", binary);
+            println!("[DEBUG BROWSER_OPTION] Using Firefox-based flags");
+            cmd.arg("--new-tab").arg(url);
 
             if is_webapp {
-                cmd.arg("--new-window")
-                    .arg(url)
-                    .arg("--profile")
+                cmd.arg("--profile")
                     .arg(profile)
                     .arg("--no-remote");
-                println!("[DEBUG BROWSER_OPTION] Firefox WebApp mode with --kiosk flag");
-            } else {
-                cmd.arg("--new-tab").arg(url);
-                println!("[DEBUG BROWSER_OPTION] Firefox normal mode");
+                println!("[DEBUG BROWSER_OPTION] Firefox WebApp mode");
             }
+
+            cmd.spawn()?;
+        }
+        FALKON_BASED => {
+            println!("[DEBUG BROWSER_OPTION] Using Falkon-based flags");
+            cmd.arg(url);
+
+            if is_webapp {
+                cmd.arg(format!("--wmclass=websynap-{}", codename))
+                    .arg(format!("--profile={}", profile))
+                    .arg("--no-remote");
+            }
+
+            cmd.spawn()?;
+        }
+
+        EPIPHANY_BASED => {
+            println!("[DEBUG BROWSER_OPTION] Using Epiphany-based flags");
+            cmd.arg(url);
+
+            if is_webapp {
+                cmd.arg("--application-mode")
+                    .arg(format!("--profile={}", profile));
+            }
+
             cmd.spawn()?;
         }
         _ => {
-            return Err(format!("Unsupported browser engine type for: {}", browser_id).into());
+            eprintln!("Unsupported browser engine type for: {}", browser_id);
+            cmd.arg(url);
+            cmd.spawn()?;
         }
     }
 

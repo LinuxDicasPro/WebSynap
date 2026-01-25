@@ -5,8 +5,8 @@
 //! isolation for webapps, and desktop database updates.
 
 use crate::browser_option::{
-    CHROMIUM_BASED, FIREFOX_BASED, find_binary, get_profile_dir, sanitize_filename,
-    selected_browser,
+    CHROMIUM_BASED, EPIPHANY_BASED, FALKON_BASED, FIREFOX_BASED, find_binary, get_profile_dir,
+    sanitize_filename, selected_browser,
 };
 use crate::config::Config;
 use crate::icon_downloader;
@@ -197,24 +197,37 @@ Icon=web-browser
             CHROMIUM_BASED => {
                 let params = if is_webapp {
                     format!(
-                        "--app=\"{}\" --class=WebSynap-{} --name=WebSynap-{} --user-data-dir={}",
+                        "--app={} --class=websynap-{} --name=websynap-{} --user-data-dir={} --no-first-run --no-default-browser-check",
                         url, codename, codename, profile
                     )
                 } else {
-                    format!("\"{}\"", url)
+                    format!("{}", url)
                 };
                 Ok(format!("{} {}", binary, params))
             }
             FIREFOX_BASED => {
                 let params = if is_webapp {
-                    format!(
-                        " --profile \"{}\" --new-window \"{}\" --no-remote",
-                        profile, url
-                    )
+                    format!("--new-window {} --profile {} --no-remote", url, profile)
                 } else {
-                    format!("--new-window \"{}\"", url)
+                    format!("--new-tab {}", url)
                 };
                 Ok(format!("sh -c '{} {}'", binary, params))
+            }
+            FALKON_BASED => {
+                let params = if is_webapp {
+                    format!("{} --profile={} --no-remote", url, profile)
+                } else {
+                    format!("\"{}\"", url)
+                };
+                Ok(format!("{} {}", binary, params))
+            }
+            EPIPHANY_BASED => {
+                let params = if is_webapp {
+                    format!("{} --application-mode --profile={}", url, profile)
+                } else {
+                    format!("\"{}\"", url)
+                };
+                Ok(format!("{} {}", binary, params))
             }
             _ => Err("Unsupported browser type".into()),
         }
@@ -296,15 +309,20 @@ Icon=web-browser
         let desktop_content = format!(
             r#"[Desktop Entry]
 Type=Application
-Name={}
-Comment=WebSynap - {} (using {})
-Exec={}
-Icon={}
+Name={title}
+Comment=WebSynap - {title} (using {b})
+Exec={exec_command}
+Icon={icon_path}
 Categories=X-WebApps;
 Terminal=false
-StartupWMClass=WebSynap-{}
+MimeType=text/html;text/xml;application/xhtml_xml;
+Keywords=web;app;browser;{title};
+StartupWMClass=websynap-{codename}
+StartupNotify=true
+X-WebApp-URL={url}
+X-WebApp-Browser={browser_id}
 "#,
-            title, url, browser.name, exec_command, icon_path, codename
+            b = browser.name,
         );
 
         fs::write(&custom_storage_path, desktop_content)?;
@@ -420,7 +438,14 @@ StartupWMClass=WebSynap-{}
             old_title, new_title
         );
         let _ = Self::remove_shortcut(old_title);
-        Self::create_shortcut(new_title, url, browser_id, is_webapp, custom_command, custom_base)?;
+        Self::create_shortcut(
+            new_title,
+            url,
+            browser_id,
+            is_webapp,
+            custom_command,
+            custom_base,
+        )?;
         Ok(())
     }
 }
